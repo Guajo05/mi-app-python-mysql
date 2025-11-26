@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # Servicio de la aplicación Python
+  web-app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: my-python-app
+    ports:
+      - "5000:5000"
+    environment:
+      - DB_HOST=db-mysql
+      - DB_USER=root
+      - DB_PASSWORD=password
+      - DB_NAME=mydb
+    depends_on:
+      db-mysql:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: on-failure
+
+  # Servicio de la base de datos MySQL
+  db-mysql:
+    image: mysql:8.0
+    container_name: my-mysql-db
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: mydb
+      MYSQL_ROOT_HOST: '%'
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ppassword"]
+      timeout: 20s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+# Volúmenes para persistir datos
+volumes:
+  mysql_data:
+
+# Red para comunicación entre contenedores
+networks:
+  app-network:
+    driver: bridge
